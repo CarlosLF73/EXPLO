@@ -10,7 +10,7 @@ Al entrar, cada usuario ve una pantalla de inicio con un icono por área y solo 
 |---|---|---|
 | EXPLO · cámaras, inventario, flota, operadores | `/explo` | En la app |
 | COORDINACIÓN · cuadrante de turnos | `/coordinacion` | En mudanza (sextacoor) |
-| MACS · mantenimiento, alquileres, compras y servicios | `/macs` | En mudanza (mfr-gastos) |
+| MACS · mantenimiento, alquileres, compras y servicios | `/macs` | En la app (página original de mfr-gastos en `src/areas/macs`, tablas `macs_*`) |
 | CC · control de coberturas y viajes | `/cc` | En mudanza (control-coberturas) |
 | HS · horas sindicales | `/hs` | En mudanza (horas-sindicales) |
 | EPIS · EPIs y PRL | `/epis` | En mudanza (sextacoor) |

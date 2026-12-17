@@ -57,7 +57,7 @@ export const AREAS: Area[] = [
   {
     id: "macs", sigla: "MACS", nombre: "Gastos",
     descripcion: "Mantenimiento, alquileres, compras y servicios",
-    icon: Receipt, color: "#b26a00", ruta: "/macs", estado: "migracion",
+    icon: Receipt, color: "#b26a00", ruta: "/macs", estado: "activa",
     urlActual: "https://charlylopez-png.github.io/mfr-gastos/",
     incluye: [
       "Gastos de mantenimiento, alquileres, compras y servicios",
