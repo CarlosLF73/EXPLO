@@ -52,13 +52,13 @@ create table if not exists usuario_areas (
 
 -- ¿Puede el usuario conectado entrar en el área? (con nivel mínimo)
 create or replace function tiene_area(p_area text, p_nivel text default 'ver') returns boolean
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = public as $fn$
   select es_admin() or exists (
     select 1 from usuario_areas ua join perfiles p on p.id = ua.usuario_id
     where ua.usuario_id = auth.uid() and p.activo and ua.area_id = p_area
       and (p_nivel = 'ver' or ua.nivel = 'editar')
   );
-$$;
+$fn$;
 
 -- Los usuarios que ya usan la app conservan su acceso a EXPLO
 insert into usuario_areas (usuario_id, area_id, nivel)
