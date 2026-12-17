@@ -11,7 +11,7 @@ Al entrar, cada usuario ve una pantalla de inicio con un icono por área y solo 
 | EXPLO · cámaras, inventario, flota, operadores | `/explo` | En la app |
 | COORDINACIÓN · cuadrante de turnos | `/coordinacion` | En la app (página original en `src/areas/coordinacion`, datos en `area_documentos`) |
 | MACS · mantenimiento, alquileres, compras y servicios | `/macs` | En la app (página original de mfr-gastos en `src/areas/macs`, tablas `macs_*`) |
-| CC · control de coberturas y viajes | `/cc` | En mudanza (control-coberturas) |
+| CC · control de coberturas y viajes | `/cc` | En la app (código original en `src/areas/cc/fuente`, capa Firebase→EXPLO `firestore-explo.js`, tabla `cc_docs`) |
 | HS · horas sindicales | `/hs` | En la app (página original en `src/areas/hs`, backend `backend-explo.js`, tablas `hs_*`) |
 | EPIS · EPIs y PRL | `/epis` | En la app (página original en `src/areas/epis`, datos en `area_documentos`) |
 | PERSONAL · base común de trabajadores | `/personal` | En la app |
@@ -24,6 +24,8 @@ Al entrar, cada usuario ve una pantalla de inicio con un icono por área y solo 
 Las páginas originales se guardan en `src/areas/<área>/index.html` y se sirven en `/<área>/app` (solo con permiso),
 dentro de un marco bajo la cabecera de EXPLO. `scripts/empaquetar-areas.mjs` las convierte en módulos antes de compilar.
 `src/areas/_compartido/nube.js` les da la misma sesión que la app y guarda su "archivo de datos" en el servidor.
+CC se monta con `src/areas/cc/montar.mjs` (plantilla + estilos + scripts de `fuente/`).
+Los administradores tienen en MACS, HS y CC un importador desde la app antigua (`/<área>/importar`).
 
 ## Tecnología
 

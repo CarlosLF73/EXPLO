@@ -1,4 +1,3 @@
-/* eslint-disable */
 // =====================================================================
 //  HS · Backend sobre el Supabase de EXPLO (sustituye a backend-firebase.js)
 //  Misma interfaz que el backend de Firebase: la app (app.js) no cambia.

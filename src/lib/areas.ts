@@ -68,7 +68,7 @@ export const AREAS: Area[] = [
   {
     id: "cc", sigla: "CC", nombre: "Control de coberturas",
     descripcion: "Viajes, jornadas y rotación del personal",
-    icon: Route, color: "#e85d0c", ruta: "/cc", estado: "migracion",
+    icon: Route, color: "#e85d0c", ruta: "/cc", estado: "activa",
     urlActual: "https://control-coberturas.vercel.app/",
     incluye: [
       "Viajes y jornadas por persona",

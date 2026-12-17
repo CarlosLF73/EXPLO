@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control de Coberturas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/*__ESTILOS__*/
+</style>
+</head>
+<body>
+
+<!-- ======================= PANTALLA DE AVISO (sin sesión / error de perfil) ======================= -->
+<div id="pantalla-login" class="pantalla-login" hidden>
+<div class="login-card">
+<div class="login-logo">
+<span class="login-logo-mark">CC</span>
+<div>
+<h1>Control de Coberturas</h1>
+<p>Registro de viajes de trabajo de operadores de cámara</p>
+</div>
+</div>
+<div id="login-info" class="mensaje-info" hidden></div>
+</div>
+</div>
+
+<!-- ======================= APP ======================= -->
+<div id="app" class="app" hidden>
+<header class="topbar">
+<div class="topbar-left">
+<span class="marca">Control de Coberturas</span>
+<nav id="tabs-produccion" class="tabs-produccion"></nav>
+</div>
+<nav id="nav-secciones" class="nav-secciones">
+<button class="nav-btn is-activo" data-vista="viajes">Viajes</button>
+<button class="nav-btn" data-vista="personal">Personal</button>
+<button class="nav-btn" data-vista="rotacion" id="nav-rotacion" hidden>Rotación</button>
+<button class="nav-btn" data-vista="historial" id="nav-historial" hidden>Historial</button>
+<button class="nav-btn" data-vista="informes">Informes</button>
+<button class="nav-btn" data-vista="usuarios" id="nav-usuarios" hidden>Usuarios</button>
+</nav>
+<div class="topbar-right">
+<span id="usuario-actual" class="usuario-actual"></span>
+<button id="btn-logout" class="btn btn-secundario">Inicio</button>
+</div>
+</header>
+<main id="contenido" class="contenido"></main>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<!-- Librerías para exportar informes (Excel / PDF) -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<!--__SCRIPTS__-->
+</body>
+</html>

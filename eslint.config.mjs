@@ -18,6 +18,9 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
+      // Páginas originales de las áreas migradas (JS de navegador sin compilar)
+      "src/areas/**/*.js",
+      "src/areas/**/*.generada.ts",
     ],
   },
 ];
