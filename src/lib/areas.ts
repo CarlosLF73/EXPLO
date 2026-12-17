@@ -79,7 +79,7 @@ export const AREAS: Area[] = [
   {
     id: "hs", sigla: "HS", nombre: "Horas sindicales",
     descripcion: "Cupo mensual y cesiones del comité",
-    icon: Scale, color: "#7c3aed", ruta: "/hs", estado: "migracion",
+    icon: Scale, color: "#7c3aed", ruta: "/hs", estado: "activa",
     urlActual: "https://charlylopez-png.github.io/horas-sindicales/",
     incluye: [
       "Cupo de 20 h al mes por miembro del comité",

@@ -12,7 +12,7 @@ Al entrar, cada usuario ve una pantalla de inicio con un icono por área y solo 
 | COORDINACIÓN · cuadrante de turnos | `/coordinacion` | En la app (página original en `src/areas/coordinacion`, datos en `area_documentos`) |
 | MACS · mantenimiento, alquileres, compras y servicios | `/macs` | En la app (página original de mfr-gastos en `src/areas/macs`, tablas `macs_*`) |
 | CC · control de coberturas y viajes | `/cc` | En mudanza (control-coberturas) |
-| HS · horas sindicales | `/hs` | En mudanza (horas-sindicales) |
+| HS · horas sindicales | `/hs` | En la app (página original en `src/areas/hs`, backend `backend-explo.js`, tablas `hs_*`) |
 | EPIS · EPIs y PRL | `/epis` | En la app (página original en `src/areas/epis`, datos en `area_documentos`) |
 | PERSONAL · base común de trabajadores | `/personal` | En la app |
 
