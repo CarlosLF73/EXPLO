@@ -3,21 +3,12 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import {
-  Camera, Boxes, Car, Users, LayoutGrid, Shield, Moon, Sun, LogOut, KeyRound, Menu, X,
-} from "lucide-react";
+import { Shield, Moon, Sun, LogOut, KeyRound, Menu, X, Home, ChevronRight } from "lucide-react";
+import { areaDeRuta } from "@/lib/areas";
 import { createClient } from "@/lib/supabase/client";
 import { Marca } from "./Marca";
 
 type Props = { nombre: string; email: string; esAdmin: boolean };
-
-const SECCIONES = [
-  { href: "/", label: "Panel", icon: LayoutGrid },
-  { href: "/camaras", label: "Cámaras", icon: Camera },
-  { href: "/inventario", label: "Inventario", icon: Boxes },
-  { href: "/flota", label: "Flota", icon: Car },
-  { href: "/operadores", label: "Operadores", icon: Users },
-];
 
 export function Cabecera({ nombre, email, esAdmin }: Props) {
   const path = usePathname();
@@ -55,27 +46,35 @@ export function Cabecera({ nombre, email, esAdmin }: Props) {
     router.refresh();
   }
 
-  const secciones = esAdmin
-    ? [...SECCIONES, { href: "/admin/usuarios", label: "Usuarios", icon: Shield }]
-    : SECCIONES;
+  const areaActual = areaDeRuta(path);
+  const secciones = areaActual?.secciones ?? [];
+  const raiz = areaActual?.ruta;
 
-  const activa = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  const activa = (href: string) => (href === raiz ? path === href : path === href || path.startsWith(href + "/"));
   const iniciales = (nombre || email).split(/[\s.@]+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("");
 
   return (
     <header className="sticky top-0 z-30 bg-ink text-ink-text shadow-md">
       <div aria-hidden className="h-1 flex"><div className="flex-1 bg-a3" /><div className="flex-1 bg-l6" /></div>
       <div className="mx-auto max-w-7xl px-3 sm:px-5 h-14 flex items-center gap-3">
-        <button
+        {secciones.length > 0 && <button
           className="md:hidden p-2 -ml-1 rounded-lg hover:bg-white/10"
           aria-label="Abrir menú"
           onClick={() => setMenuMovil((v) => !v)}
         >
           {menuMovil ? <X size={22} /> : <Menu size={22} />}
-        </button>
+        </button>}
         <Link href="/" aria-label="Inicio"><Marca claro /></Link>
+        {areaActual && (
+          <Link href={areaActual.ruta} className="flex items-center gap-1.5 -ml-1 text-sm font-bold tracking-wide">
+            <ChevronRight size={16} className="text-[#7f8ea3]" />
+            <span className="px-2 py-0.5 rounded-md text-white" style={{ background: areaActual.color }}>
+              {areaActual.sigla}
+            </span>
+          </Link>
+        )}
 
-        <nav className="hidden md:flex items-center gap-1 ml-6" aria-label="Secciones">
+        <nav className="hidden md:flex items-center gap-1 ml-4" aria-label="Secciones">
           {secciones.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
@@ -118,6 +117,16 @@ export function Cabecera({ nombre, email, esAdmin }: Props) {
                   <p className="text-xs text-muted truncate">{email}</p>
                   {esAdmin && <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-accent">Administrador</p>}
                 </div>
+                <Link role="menuitem" href="/" onClick={() => setMenuUsuario(false)}
+                  className="flex items-center gap-2 px-4 py-3 text-sm hover:bg-surface-2">
+                  <Home size={16} /> Inicio
+                </Link>
+                {esAdmin && (
+                  <Link role="menuitem" href="/admin/usuarios" onClick={() => setMenuUsuario(false)}
+                    className="flex items-center gap-2 px-4 py-3 text-sm hover:bg-surface-2">
+                    <Shield size={16} /> Usuarios y permisos
+                  </Link>
+                )}
                 <Link role="menuitem" href="/cuenta/password" onClick={() => setMenuUsuario(false)}
                   className="flex items-center gap-2 px-4 py-3 text-sm hover:bg-surface-2">
                   <KeyRound size={16} /> Cambiar contraseña
@@ -132,7 +141,7 @@ export function Cabecera({ nombre, email, esAdmin }: Props) {
         </div>
       </div>
 
-      {menuMovil && (
+      {menuMovil && secciones.length > 0 && (
         <nav className="md:hidden border-t border-white/10 px-3 py-2 grid grid-cols-2 gap-1" aria-label="Secciones">
           {secciones.map(({ href, label, icon: Icon }) => (
             <Link

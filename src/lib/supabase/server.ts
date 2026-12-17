@@ -1,5 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import { puedeEditar, puedeEntrar, type AreaId, type Nivel, type Permisos } from "@/lib/areas";
 
 /** Cliente de Supabase para el servidor (páginas, acciones), con la sesión del usuario. */
 export async function createClient() {
@@ -34,17 +37,33 @@ export type Perfil = {
   activo: boolean;
 };
 
-/** Devuelve el usuario conectado y su perfil (o null si no hay sesión). */
-export async function getSesion() {
+/** Devuelve el usuario conectado, su perfil y sus permisos por área (o null si no hay sesión). */
+export const getSesion = cache(async () => {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
-  const { data: perfil } = await supabase
-    .from("perfiles")
-    .select("id, email, nombre, rol, activo")
-    .eq("id", user.id)
-    .single<Perfil>();
-  return { user, perfil };
+  const [{ data: perfil }, permisosRes] = await Promise.all([
+    supabase.from("perfiles").select("id, email, nombre, rol, activo").eq("id", user.id).single<Perfil>(),
+    supabase.from("usuario_areas").select("area_id, nivel").eq("usuario_id", user.id)
+      .returns<{ area_id: AreaId; nivel: Nivel }[]>(),
+  ]);
+  const permisos: Permisos = {};
+  if (permisosRes.error) {
+    // Base de datos aún sin la migración 0006: se mantiene el acceso de siempre a EXPLO
+    permisos.explo = "editar";
+  } else {
+    for (const p of permisosRes.data ?? []) permisos[p.area_id] = p.nivel;
+  }
+  const esAdmin = perfil?.rol === "admin" && perfil.activo;
+  return { user, perfil, permisos, esAdmin };
+});
+
+/** Para las páginas de un área: corta el paso si el usuario no tiene permiso. */
+export async function exigirArea(id: AreaId) {
+  const sesion = await getSesion();
+  if (!sesion) redirect("/login");
+  if (!puedeEntrar(sesion.permisos, sesion.esAdmin, id)) redirect("/?sin_permiso=" + id);
+  return { ...sesion, puedeEditar: puedeEditar(sesion.permisos, sesion.esAdmin, id) };
 }

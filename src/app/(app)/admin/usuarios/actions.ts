@@ -106,3 +106,21 @@ export async function fijarPasswordTemporal(id: string, password: string): Promi
     return fallo(e);
   }
 }
+
+/** Da, cambia o quita el acceso de un usuario a un área. nivel = null quita el acceso. */
+export async function fijarPermiso(
+  usuarioId: string, areaId: string, nivel: "ver" | "editar" | null,
+): Promise<Resultado> {
+  try {
+    await exigirAdmin();
+    const admin = createAdminClient();
+    const { error } = nivel
+      ? await admin.from("usuario_areas").upsert({ usuario_id: usuarioId, area_id: areaId, nivel })
+      : await admin.from("usuario_areas").delete().eq("usuario_id", usuarioId).eq("area_id", areaId);
+    if (error) throw error;
+    revalidatePath("/admin/usuarios");
+    return { ok: true, mensaje: "Permiso actualizado." };
+  } catch (e) {
+    return fallo(e);
+  }
+}

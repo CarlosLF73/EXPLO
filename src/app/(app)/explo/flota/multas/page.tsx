@@ -29,7 +29,7 @@ export default async function MultasPage() {
 
   return (
     <div className="space-y-5">
-      <FlotaTabs avisos={{ "/flota/multas": abiertas }} />
+      <FlotaTabs avisos={{ "/explo/flota/multas": abiertas }} />
       {multas.error ? (
         <p className="card p-4 text-danger text-sm">No se han podido cargar las multas: {multas.error.message}</p>
       ) : (

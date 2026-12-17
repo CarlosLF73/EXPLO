@@ -2,22 +2,28 @@ import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSesion, type Perfil } from "@/lib/supabase/server";
 import { TablaUsuarios, type Fila } from "./TablaUsuarios";
+import { TablaPermisos, type PermisoFila } from "./TablaPermisos";
 
 export const dynamic = "force-dynamic";
 
 export default async function UsuariosPage() {
   const sesion = await getSesion();
-  if (sesion?.perfil?.rol !== "admin") redirect("/");
+  if (!sesion?.esAdmin) redirect("/");
 
   let filas: Fila[] = [];
+  let permisos: PermisoFila[] = [];
+  let sinMigracion = false;
   let error: string | null = null;
   try {
     const admin = createAdminClient();
-    const [{ data: perfiles, error: e1 }, { data: auth, error: e2 }] = await Promise.all([
+    const [{ data: perfiles, error: e1 }, { data: auth, error: e2 }, ua] = await Promise.all([
       admin.from("perfiles").select("id, email, nombre, rol, activo").order("email").returns<Perfil[]>(),
       admin.auth.admin.listUsers({ perPage: 1000 }),
+      admin.from("usuario_areas").select("usuario_id, area_id, nivel").returns<PermisoFila[]>(),
     ]);
     if (e1 || e2) throw e1 || e2;
+    if (ua.error) sinMigracion = true;
+    else permisos = ua.data ?? [];
     const porId = new Map(auth.users.map((u) => [u.id, u]));
     filas = (perfiles ?? []).map((p) => {
       const u = porId.get(p.id);
@@ -44,7 +50,10 @@ export default async function UsuariosPage() {
       {error ? (
         <p className="card p-4 text-danger text-sm">{error}</p>
       ) : (
-        <TablaUsuarios filas={filas} miId={sesion.user.id} />
+        <>
+          <TablaUsuarios filas={filas} miId={sesion.user.id} />
+          <TablaPermisos filas={filas} permisos={permisos} sinMigracion={sinMigracion} />
+        </>
       )}
     </div>
   );

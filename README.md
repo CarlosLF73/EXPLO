@@ -2,6 +2,24 @@
 
 Web app de gestión de recursos técnicos: equipos de cámara, operadores, flota de vehículos (con tarjetas SOLRED) e inventario, para las producciones **Antena 3** y **La Sexta** en Madrid, País Vasco, Galicia y Valencia.
 
+## Áreas de trabajo
+
+Al entrar, cada usuario ve una pantalla de inicio con un icono por área y solo las que tenga permitidas:
+
+| Área | Ruta | Estado |
+|---|---|---|
+| EXPLO · cámaras, inventario, flota, operadores | `/explo` | En la app |
+| COORDINACIÓN · cuadrante de turnos | `/coordinacion` | En mudanza (sextacoor) |
+| MACS · mantenimiento, alquileres, compras y servicios | `/macs` | En mudanza (mfr-gastos) |
+| CC · control de coberturas y viajes | `/cc` | En mudanza (control-coberturas) |
+| HS · horas sindicales | `/hs` | En mudanza (horas-sindicales) |
+| EPIS · EPIs y PRL | `/epis` | En mudanza (sextacoor) |
+| PERSONAL · base común de trabajadores | `/personal` | En la app |
+
+- Las áreas se definen en `src/lib/areas.ts`.
+- **Permisos**: el administrador asigna en *Usuarios → Permisos por área* qué áreas ve cada usuario (`ver` o `editar`). Tabla `usuario_areas`; función `tiene_area()` en la base de datos.
+- **Base común de trabajadores**: tabla `operadores` (vista `trabajadores`) + `trabajador_areas` (en qué áreas está cada uno y con qué papel). Todas las áreas usan esta ficha única.
+
 ## Tecnología
 
 - **Next.js 15** (React) + Tailwind CSS · publicado en **Vercel**
@@ -13,7 +31,10 @@ Web app de gestión de recursos técnicos: equipos de cámara, operadores, flota
 ```
 src/app/login, recuperar      Acceso y recuperación de contraseña
 src/app/auth/*                Destino de los enlaces de los correos
-src/app/(app)/page.tsx        Panel general por sede y producción
+src/app/(app)/page.tsx        Pantalla de inicio con las áreas
+src/app/(app)/explo/*         Área EXPLO (panel, cámaras, inventario, flota, operadores)
+src/app/(app)/personal        Base común de trabajadores
+src/app/(app)/<área>          Coordinación, MACS, CC, HS, EPIS
 src/app/(app)/admin/usuarios  Gestión de usuarios (solo administrador)
 src/app/(app)/cuenta/password Cambio de contraseña
 src/lib/supabase/*            Conexión con Supabase

@@ -5,9 +5,9 @@ import { usePathname } from "next/navigation";
 import { Car, FileWarning, Wrench } from "lucide-react";
 
 const TABS = [
-  { href: "/flota", label: "Vehículos", icon: Car },
-  { href: "/flota/multas", label: "Multas", icon: FileWarning },
-  { href: "/flota/mantenimiento", label: "Mantenimiento", icon: Wrench },
+  { href: "/explo/flota", label: "Vehículos", icon: Car },
+  { href: "/explo/flota/multas", label: "Multas", icon: FileWarning },
+  { href: "/explo/flota/mantenimiento", label: "Mantenimiento", icon: Wrench },
 ];
 
 /** Pestañas de la sección Flota. */
@@ -16,7 +16,7 @@ export function FlotaTabs({ avisos }: { avisos?: Record<string, number> }) {
   return (
     <nav aria-label="Flota" className="flex gap-1 border-b border-border -mt-1 overflow-x-auto">
       {TABS.map(({ href, label, icon: Icon }) => {
-        const activa = href === "/flota" ? path === "/flota" : path.startsWith(href);
+        const activa = href === "/explo/flota" ? path === "/explo/flota" : path.startsWith(href);
         const n = avisos?.[href];
         return (
           <Link key={href} href={href} aria-current={activa ? "page" : undefined}
