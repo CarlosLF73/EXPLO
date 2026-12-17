@@ -38,6 +38,7 @@ return { orden, saltados };
 async function obtenerHistorialOfertas(produccionId) {
 const snap = await db.collection('ofertasViaje').where('produccion', '==', produccionId).get();
 const todas = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+.filter(o => !o.anulado)
 .sort((a, b) => (a.creadoEn?.seconds || 0) - (b.creadoEn?.seconds || 0) || (a.fecha || '').localeCompare(b.fecha || ''));
 const porOperador = {};
 todas.forEach(o => {
@@ -60,46 +61,101 @@ return texto;
 }
 
 // Registra el resultado de ofrecerle un viaje a un operador y, según el
-// resultado, reordena la cola: "aceptado" y "rechazo" bajan al operador al
-// final (ya le ha tocado, para bien o para mal) y cierran la ronda (se
-// vacía `saltados`); "incompatibilidad" (INCOMP-PLAN) mantiene al operador
-// en su sitio, porque no ha sido decisión suya, y lo añade a `saltados` para
-// que este viaje se ofrezca al siguiente de la cola. Devuelve el id
-// del documento de oferta creado (para poder enlazarlo luego con el viaje,
-// en el caso de "aceptado", y para poder consultar el historial de viajes
-// rechazados por lugar/fecha/nota).
-async function registrarResultadoOferta(produccionId, operador, resultado, nota, lugar, fechaInicio, fechaFin) {
+// resultado, reordena la cola:
+// - "aceptado": el operador baja al final (ya le ha tocado) y se cierra la
+//   ronda (se vacía `saltados`): el viaje ya tiene operador.
+// - "rechazo": el operador baja al final (ha dicho que no a su turno), pero la
+//   ronda SIGUE ABIERTA: el viaje aún no tiene operador, así que los que ya
+//   estaban saltados por INCOMP-PLAN siguen saltados (antes se vaciaba la lista
+//   y se les volvía a ofrecer el mismo viaje, duplicando su INCOMP-PLAN).
+// - "incompatibilidad" (INCOMP-PLAN): mantiene su sitio, porque no ha sido
+//   decisión suya, y queda en `saltados` para este viaje. Si ya estaba
+//   saltado en esta ronda, no se vuelve a anotar.
+// `extra` permite registrar ofrecimientos especiales (fuera de rotación o
+// completados a posteriori): { viajeId, fueraRotacion, motivo, retroactivo,
+// fecha, creadoEn, moverCola }. Devuelve el id del ofrecimiento (o null).
+async function registrarResultadoOferta(produccionId, operador, resultado, nota, lugar, fechaInicio, fechaFin, extra = {}) {
 const ref = db.collection('rotacion').doc(produccionId);
 const snap = await ref.get();
 let orden = snap.exists ? (snap.data().orden || []) : [];
+const saltadosActuales = (snap.exists && snap.data().saltados) || [];
 const posicion = orden.indexOf(operador);
 
-const ofertaRef = await db.collection('ofertasViaje').add({
+if (resultado === 'incompatibilidad' && saltadosActuales.includes(operador)) return null;
+
+const datos = {
 produccion: produccionId,
 operador,
-fecha: fechaLocalISO(new Date()),
+fecha: extra.fecha || fechaLocalISO(new Date()),
 lugar: (lugar || '').trim(),
 fechaInicio: fechaInicio || '',
 fechaFin: fechaFin || '',
 resultado,
 nota: nota || '',
-viajeId: null,
+viajeId: extra.viajeId || null,
 posicion: posicion >= 0 ? posicion : null,
 creadoPor: currentUser.uid,
-creadoEn: firebase.firestore.FieldValue.serverTimestamp(),
-});
+creadoEn: extra.creadoEn || firebase.firestore.FieldValue.serverTimestamp(),
+};
+if (extra.fueraRotacion) { datos.fueraRotacion = true; datos.motivo = extra.motivo || ''; }
+if (extra.retroactivo) datos.retroactivo = true;
+const ofertaRef = await db.collection('ofertasViaje').add(datos);
 
-if ((resultado === 'aceptado' || resultado === 'rechazo') && posicion >= 0) {
+if (extra.moverCola === false) return ofertaRef.id;
+const ahora = firebase.firestore.FieldValue.serverTimestamp();
+if (resultado === 'aceptado' && posicion >= 0) {
 orden = orden.filter(n => n !== operador);
 orden.push(operador);
-await ref.set({ orden, saltados: [], actualizadoEn: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+await ref.set({ orden, saltados: extra.fueraRotacion ? saltadosActuales.filter(n => n !== operador) : [], actualizadoEn: ahora }, { merge: true });
+} else if (resultado === 'rechazo' && posicion >= 0) {
+orden = orden.filter(n => n !== operador);
+orden.push(operador);
+await ref.set({ orden, saltados: saltadosActuales.filter(n => n !== operador), actualizadoEn: ahora }, { merge: true });
 } else if (resultado === 'incompatibilidad' && posicion >= 0) {
-const saltados = ((snap.exists && snap.data().saltados) || []).filter(n => n !== operador);
-saltados.push(operador);
-await ref.set({ saltados, actualizadoEn: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+await ref.set({ saltados: [...saltadosActuales.filter(n => n !== operador), operador], actualizadoEn: ahora }, { merge: true });
 }
 
 return ofertaRef.id;
+}
+
+// Anula (sin borrar) un ofrecimiento: deja de contar en contadores e
+// historial pero queda guardado con el motivo.
+async function anularOferta(ofertaId, motivo) {
+await db.collection('ofertasViaje').doc(ofertaId).update({
+anulado: true, motivoAnulacion: motivo || '', anuladoEn: firebase.firestore.FieldValue.serverTimestamp(),
+});
+}
+
+// Garantiza que cada operador de un viaje de laSexta tiene su ofrecimiento
+// "aceptado" enlazado al viaje. A quien no lo tenga (operador añadido a
+// mano, viaje creado fuera de rotación…) se le registra como "fuera de
+// rotación" con el motivo indicado y baja al final de la cola.
+async function asegurarOfertasViaje(viajeId, viaje, motivo) {
+if (!viaje || viaje.produccion !== 'la_sexta') return 0;
+const snap = await db.collection('ofertasViaje').where('produccion', '==', viaje.produccion).get();
+const ligadas = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+.filter(o => !o.anulado && o.resultado === 'aceptado' && (o.viajeId === viajeId || o.id === viaje.ofertaOrigenId));
+let creadas = 0;
+for (const op of (viaje.operadores || [])) {
+if (ligadas.some(o => o.operador === op)) continue;
+await registrarResultadoOferta(viaje.produccion, op, 'aceptado', '', viaje.lugar, viaje.fechaInicio, viaje.fechaFin,
+{ viajeId, fueraRotacion: true, motivo: motivo || 'Asignado directamente al viaje' });
+creadas++;
+}
+return creadas;
+}
+
+// Al quitar un operador de un viaje (o borrar el viaje) se anulan sus
+// ofrecimientos automáticos (fuera de rotación / a posteriori). Los
+// ofrecimientos reales de la rotación se conservan, solo se desenlazan.
+async function desligarOfertasViaje(viajeId, viaje, operador) {
+const snap = await db.collection('ofertasViaje').where('produccion', '==', viaje.produccion).get();
+const ligadas = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+.filter(o => !o.anulado && (o.viajeId === viajeId || o.id === viaje.ofertaOrigenId) && (!operador || o.operador === operador));
+for (const o of ligadas) {
+if (o.fueraRotacion || o.retroactivo) await anularOferta(o.id, operador ? 'Operador quitado del viaje' : 'Viaje eliminado');
+else await db.collection('ofertasViaje').doc(o.id).update({ viajeId: null });
+}
 }
 
 // Bloqueo anti doble pulsación: mientras se guarda un ofrecimiento / INCOMP-PLAN
@@ -141,8 +197,8 @@ if (rotacionOcupada) return;
 if (!confirm(`¿Marcar INCOMP-PLAN para ${operador}?\n\nSe anota como viaje perdido por planning, mantiene su turno en la cola y el viaje se ofrece al siguiente.`)) return;
 bloquearRotacion('Registrando INCOMP-PLAN…');
 try {
-await registrarResultadoOferta(produccionActiva, operador, 'incompatibilidad', '', '', '', '');
-mostrarToast(`INCOMP-PLAN anotado para ${operador}.`);
+const id = await registrarResultadoOferta(produccionActiva, operador, 'incompatibilidad', '', '', '', '');
+mostrarToast(id ? `INCOMP-PLAN anotado para ${operador}.` : `${operador} ya tenía INCOMP-PLAN en este viaje.`);
 await renderVistaRotacion();
 } catch (e) {
 console.error(e);

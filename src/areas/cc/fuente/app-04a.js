@@ -162,6 +162,18 @@ ${nombresProgramas.length === 0 || nombresSecciones.length === 0
 <div id="nv-operadores-wrap"></div>
 </div>
 
+${produccionActiva === 'la_sexta' && !oferta ? `
+<div class="rotacion-aviso mt-16" style="flex-direction:column; align-items:stretch;">
+<span><strong>Este viaje no viene de la rotación.</strong> Lo normal es ofrecerlo primero desde la pestaña "Rotación".
+Si se asigna directamente, indica el motivo: quedará en el historial de cada operador como viaje hecho fuera de rotación y bajarán al final de la cola.</span>
+<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+<button type="button" class="btn btn-primario btn-pequeno" id="btn-ir-rotacion">Ir a Rotación para ofrecerlo</button>
+<select id="nv-motivo"><option value="">Motivo para asignarlo fuera de rotación…</option>${MOTIVOS_FUERA_ROTACION.map(m => `<option>${escapeHtml(m)}</option>`).join('')}</select>
+<input type="text" id="nv-motivo-texto" placeholder="Detalle (opcional)" style="flex:1; min-width:180px;">
+</div>
+</div>` : ''}
+${produccionActiva === 'la_sexta' && oferta ? `<p class="texto-muted mt-8" style="font-size:12px;">Si añades más operadores además de ${escapeHtml(oferta.operador)}, se anotarán como asignados al viaje fuera de rotación.</p>` : ''}
+
 <p class="texto-muted mt-8" style="font-size:12px;">
 Al crear el viaje se generará automáticamente una jornada (plegada) para cada día del rango de fechas indicado.
 Podrás añadir el transporte y más jornadas después.
@@ -204,7 +216,12 @@ pintarOperadoresSelector();
 }
 pintarOperadoresSelector();
 
-$('#btn-volver').addEventListener('click', () => { ofertaPendienteViaje = null; viajeAbiertoId = null; renderVista(); });
+$('#btn-volver').addEventListener('click', () => {
+if (oferta && !confirm(`${oferta.operador} aceptó este viaje en la rotación. Si vuelves sin crearlo, el ofrecimiento queda aceptado pero sin viaje (podrás enlazarlo después desde "Revisar coherencia"). ¿Volver igualmente?`)) return;
+ofertaPendienteViaje = null; viajeAbiertoId = null; renderVista();
+});
+const btnIrRotacion = $('#btn-ir-rotacion');
+if (btnIrRotacion) btnIrRotacion.addEventListener('click', () => { viajeAbiertoId = null; vistaActual = 'rotacion'; renderTopbar(); renderVista(); });
 const btnCrearViaje = $('#btn-crear-viaje');
 btnCrearViaje.addEventListener('click', async () => {
 // Guarda contra doble creación del viaje: si el botón ya está deshabilitado
@@ -220,6 +237,13 @@ if (!fechaInicio || !fechaFin) { mostrarToast('Indica la fecha de inicio y la de
 if (fechaFin < fechaInicio) { mostrarToast('La fecha de fin no puede ser anterior a la de inicio.', true); return; }
 const fechas = generarFechasRango(fechaInicio, fechaFin);
 if (fechas.length === 0) { mostrarToast('El rango de fechas no es válido.', true); return; }
+let motivoFuera = '';
+if (produccionActiva === 'la_sexta' && !oferta) {
+motivoFuera = $('#nv-motivo').value;
+if (!motivoFuera) { mostrarToast('Indica el motivo para asignar el viaje fuera de rotación (o ve a Rotación para ofrecerlo).', true); return; }
+const detalle = $('#nv-motivo-texto').value.trim();
+if (detalle) motivoFuera += ' · ' + detalle;
+}
 btnCrearViaje.disabled = true;
 btnCrearViaje.textContent = 'Creando…';
 const datos = {
@@ -248,6 +272,11 @@ batch.set(jRef, { fecha, nuestro: {}, plataforma: {}, orden: i });
 });
 await batch.commit();
 await recalcularAgregadosViaje(ref.id);
+if (oferta) await db.collection('ofertasViaje').doc(oferta.ofertaId).update({ viajeId: ref.id });
+// Cada operador del viaje queda con su ofrecimiento (el aceptado de la rotación
+// o uno "fuera de rotación" con el motivo indicado).
+await asegurarOfertasViaje(ref.id, { ...datos, ofertaOrigenId: oferta ? oferta.ofertaId : null },
+oferta ? `Añadido al viaje aceptado por ${oferta.operador}` : motivoFuera);
 if (oferta) {
 // Enlaza también desde el lado de la oferta de rotación, para poder
 // llegar al viaje desde su historial.

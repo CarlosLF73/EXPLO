@@ -1,3 +1,6 @@
+// Motivos para asignar un viaje de laSexta sin pasar por la rotación
+const MOTIVOS_FUERA_ROTACION = ['Urgencia / última hora', 'Equipo fijo del programa', 'Continuación de otro viaje', 'Otro'];
+
 async function recalcularAgregadosViaje(viajeId) {
 const snap = await db.collection('viajes').doc(viajeId).collection('jornadas').get();
 const jornadas = snap.docs.map(d => ({ id: d.id, ...d.data() }))

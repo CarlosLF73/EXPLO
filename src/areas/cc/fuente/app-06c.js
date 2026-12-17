@@ -44,7 +44,10 @@ cont.innerHTML = `
 <h2>Rotación de operadores — ${escapeHtml(nombreProduccion(produccionActiva))}</h2>
 <p>Orden de turno para ofrecer viajes. Al primero de la lista le toca el próximo.</p>
 </div>
+<div style="display:flex; gap:8px; flex-wrap:wrap;">
+${currentUser.rol === 'admin' ? '<button type="button" class="btn btn-secundario btn-pequeno" id="btn-coherencia">Revisar coherencia</button>' : ''}
 <button type="button" class="btn btn-secundario btn-pequeno" id="btn-todos-ofrecimientos">Ver todos los ofrecimientos</button>
+</div>
 </div>
 <div class="rotacion-leyenda">
 ${OPCIONES_RESULTADO_OFERTA.map(o => `
@@ -55,6 +58,8 @@ ${OPCIONES_RESULTADO_OFERTA.map(o => `
 `;
 
 $('#btn-todos-ofrecimientos').addEventListener('click', () => abrirPanelOfrecimientos(null));
+const btnCoherencia = $('#btn-coherencia');
+if (btnCoherencia) btnCoherencia.addEventListener('click', abrirPanelCoherencia);
 pintarRotacionLista(orden, historial, operadoresPorNombre);
 }
 

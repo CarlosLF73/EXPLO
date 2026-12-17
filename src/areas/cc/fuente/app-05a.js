@@ -64,6 +64,7 @@ ${(viaje.operadores || []).map(nombre => `<span class="chip">${escapeHtml(nombre
 <option value="">Añadir operador/a…</option>
 ${operadoresDisponibles.filter(o => !(viaje.operadores || []).includes(o.nombre)).map(o => `<option value="${escapeAttr(o.nombre)}">${escapeHtml(o.nombre)}</option>`).join('')}
 </select>
+${viaje.produccion === 'la_sexta' ? `<select id="sel-add-motivo"><option value="">Motivo (fuera de rotación)…</option>${MOTIVOS_FUERA_ROTACION.map(m => `<option>${escapeHtml(m)}</option>`).join('')}</select>` : ''}
 <button class="btn btn-secundario btn-pequeno" id="btn-add-operador">Añadir</button>
 </div>
 </div>
@@ -88,6 +89,7 @@ const batch = db.batch();
 jSnap.docs.forEach(d => batch.delete(d.ref));
 batch.delete(db.collection('viajes').doc(id));
 await batch.commit();
+await desligarOfertasViaje(id, viaje);
 mostrarToast('Viaje eliminado.');
 viajeAbiertoId = null;
 renderVista();
@@ -118,8 +120,11 @@ renderDetalleViaje(id);
 $('#btn-add-operador').addEventListener('click', async () => {
 const nombre = $('#sel-add-operador').value;
 if (!nombre) return;
+const selMotivo = $('#sel-add-motivo');
+if (selMotivo && !selMotivo.value) { mostrarToast('Indica el motivo: el operador se anota como asignado fuera de rotación.', true); return; }
 try {
 await db.collection('viajes').doc(id).update({ operadores: firebase.firestore.FieldValue.arrayUnion(nombre) });
+if (selMotivo) await asegurarOfertasViaje(id, { ...viaje, operadores: [...(viaje.operadores || []), nombre] }, selMotivo.value);
 renderDetalleViaje(id);
 } catch (e) { console.error(e); mostrarToast('No se pudo añadir.', true); }
 });
@@ -128,6 +133,7 @@ $all('.btn-quitar-operador').forEach(btn => btn.addEventListener('click', async 
 const nombre = e.target.dataset.nombre;
 try {
 await db.collection('viajes').doc(id).update({ operadores: firebase.firestore.FieldValue.arrayRemove(nombre) });
+await desligarOfertasViaje(id, viaje, nombre);
 renderDetalleViaje(id);
 } catch (err) { console.error(err); mostrarToast('No se pudo quitar.', true); }
 }));

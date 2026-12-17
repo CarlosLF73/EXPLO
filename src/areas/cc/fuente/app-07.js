@@ -62,7 +62,9 @@ ${nombre ? '' : escapeHtml(e.operador) + ' · '}<span class="resultado-etiqueta 
 </div>
 ${esAdmin ? `<button type="button" class="btn btn-secundario btn-pequeno btn-eliminar-ofrecimiento" data-id="${e.id}">Eliminar</button>` : ''}
 </div>
-<div class="historial-item-meta">${e.fechaInicio ? escapeHtml(formatFechaRango(e.fechaInicio, e.fechaFin)) : 'Fechas sin indicar'}${e.lugar ? ' · ' + escapeHtml(e.lugar) : ''} · Ofrecido el ${escapeHtml(formatFechaCorta(e.fecha))}</div>
+<div class="historial-item-meta">${e.fechaInicio ? escapeHtml(formatFechaRango(e.fechaInicio, e.fechaFin)) : 'Fechas sin indicar'}${e.lugar ? ' · ' + escapeHtml(e.lugar) : ''} · ${e.retroactivo ? 'Viaje del' : e.fueraRotacion ? 'Asignado el' : 'Ofrecido el'} ${escapeHtml(formatFechaCorta(e.fecha))}</div>
+${e.fueraRotacion ? `<div class="historial-item-meta"><span class="badge badge-warn">Fuera de rotación</span> ${escapeHtml(e.motivo || '')}</div>` : ''}
+${e.retroactivo ? '<div class="historial-item-meta"><span class="badge badge-neutro">Registrado a posteriori</span></div>' : ''}
 ${e.nota ? `<div class="historial-item-nota">${escapeHtml(e.nota)}</div>` : ''}
 </div>
 `).join('')}
