@@ -1,9 +1,9 @@
 import { exigirArea } from "@/lib/supabase/server";
-import { AreaEnMigracion } from "@/components/AreaEnMigracion";
+import { MarcoArea } from "@/components/MarcoArea";
 
 export const dynamic = "force-dynamic";
 
-export default async function Page() {
-  const { esAdmin } = await exigirArea("epis");
-  return <AreaEnMigracion id="epis" esAdmin={esAdmin} />;
+export default async function EpisPage() {
+  await exigirArea("epis");
+  return <MarcoArea src="/epis/app" titulo="EPIS · EPIs y PRL" />;
 }

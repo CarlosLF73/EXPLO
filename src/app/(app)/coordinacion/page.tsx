@@ -1,9 +1,9 @@
 import { exigirArea } from "@/lib/supabase/server";
-import { AreaEnMigracion } from "@/components/AreaEnMigracion";
+import { MarcoArea } from "@/components/MarcoArea";
 
 export const dynamic = "force-dynamic";
 
-export default async function Page() {
-  const { esAdmin } = await exigirArea("coordinacion");
-  return <AreaEnMigracion id="coordinacion" esAdmin={esAdmin} />;
+export default async function CoordinacionPage() {
+  await exigirArea("coordinacion");
+  return <MarcoArea src="/coordinacion/app" titulo="Coordinación · Cuadrante de turnos" />;
 }

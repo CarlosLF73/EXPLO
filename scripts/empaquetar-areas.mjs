@@ -1,17 +1,17 @@
-// Convierte las páginas de las áreas migradas (src/areas/<área>/index.html) en módulos
-// que el servidor puede servir sin leer archivos en tiempo de ejecución.
-// Se ejecuta solo antes de "dev" y "build".
+// Convierte las páginas de las áreas migradas (src/areas/<área>/index.html) y la capa común
+// (src/areas/_compartido/nube.js) en módulos que el servidor sirve sin leer archivos en tiempo
+// de ejecución. Se ejecuta solo antes de "dev" y "build".
 import { readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
 const base = "src/areas";
+const modulo = (origen) =>
+  `// Generado por scripts/empaquetar-areas.mjs a partir de ${origen}. No editar a mano.\n` +
+  `const contenido: string = ${JSON.stringify(readFileSync(origen, "utf8"))};\nexport default contenido;\n`;
+
 for (const area of readdirSync(base, { withFileTypes: true }).filter((d) => d.isDirectory())) {
   const html = join(base, area.name, "index.html");
-  if (!existsSync(html)) continue;
-  const salida = join(base, area.name, "pagina.generada.ts");
-  writeFileSync(
-    salida,
-    `// Generado por scripts/empaquetar-areas.mjs a partir de index.html. No editar a mano.\nconst pagina: string = ${JSON.stringify(readFileSync(html, "utf8"))};\nexport default pagina;\n`,
-  );
-  console.log(`área ${area.name}: ${salida}`);
+  if (existsSync(html)) writeFileSync(join(base, area.name, "pagina.generada.ts"), modulo(html));
 }
+writeFileSync(join(base, "_compartido", "nube.generada.ts"), modulo(join(base, "_compartido", "nube.js")));
+console.log("Áreas empaquetadas");

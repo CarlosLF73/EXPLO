@@ -45,7 +45,7 @@ export const AREAS: Area[] = [
   {
     id: "coordinacion", sigla: "COORD", nombre: "Coordinación",
     descripcion: "Cuadrante de turnos de Atresmedia Madrid",
-    icon: CalendarDays, color: "#12974a", ruta: "/coordinacion", estado: "migracion",
+    icon: CalendarDays, color: "#12974a", ruta: "/coordinacion", estado: "activa",
     notaActual: "La versión actual (cuadrante_turnos.html, proyecto sextacoor) funciona en local y guarda los datos en el navegador de cada equipo.",
     incluye: [
       "Cuadrante y planning por turnos (mañana, tarde, completo, fin de semana)",
@@ -90,7 +90,7 @@ export const AREAS: Area[] = [
   {
     id: "epis", sigla: "EPIS", nombre: "EPIs y PRL",
     descripcion: "Entrega y control de equipos de protección",
-    icon: HardHat, color: "#c62d2d", ruta: "/epis", estado: "migracion",
+    icon: HardHat, color: "#c62d2d", ruta: "/epis", estado: "activa",
     notaActual: "La versión actual (epis_prl.html, proyecto sextacoor) funciona en local y guarda los datos en el navegador de cada equipo.",
     incluye: [
       "Material de protección individual por trabajador",
